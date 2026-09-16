@@ -47,6 +47,21 @@ class WorkspaceController extends Controller
 
         $workspace->users()->attach($user->id, ['role' => 'Manager']);
 
+        $folderRes = \Illuminate\Support\Facades\Http::withoutVerifying()
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0'])
+            ->post('https://lightslategray-clam-266982.hostingersite.com/api/drive/folders', [
+                'email' => $user->email,
+                'folder_name' => $workspace->name
+            ]);
+
+        if ($folderRes->successful() && $folderRes->json('status') === 'success') {
+            $workspace->update([
+                'drive_folder_id' => $folderRes->json('data.folder_id')
+            ]);
+        } else {
+            \Illuminate\Support\Facades\Log::error('Microservice Folder Error (API): ' . $folderRes->body());
+        }
+
         return response()->json([
             'success' => true,
             'data' => new WorkspaceResource($workspace),

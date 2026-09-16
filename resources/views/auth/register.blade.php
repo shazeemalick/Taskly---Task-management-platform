@@ -1,67 +1,50 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="flex flex-col justify-center min-h-[80vh] py-12 sm:px-6 lg:px-8">
-    <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="w-24 h-24 mx-auto bg-nm-bg shadow-nm-out rounded-3xl flex items-center justify-center mb-8">
-            <span class="text-4xl font-black text-indigo-600 italic">T</span>
+<div class="auth-container">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <div style="width: 4rem; height: 4rem; background-color: var(--color-surface); box-shadow: var(--shadow-md); border-radius: 1rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 1px solid var(--color-border);">
+            <span style="font-size: 2rem; font-weight: 900; color: var(--color-primary); font-style: italic;">T</span>
         </div>
-        <h2 class="text-3xl font-black text-center tracking-tight text-slate-800">Create Account</h2>
-        <p class="mt-2 text-center text-sm text-slate-500 font-medium">
+        <h2 style="font-size: 1.875rem; font-weight: 900; color: var(--color-text-main);">Create Account</h2>
+        <p style="margin-top: 0.5rem; color: var(--color-text-muted); font-size: 0.875rem;">
             Already have a seat?
-            <a href="{{ route('login') }}" class="text-indigo-600 hover:text-indigo-500 underline underline-offset-4">
+            <a href="{{ route('login') }}" style="color: var(--color-primary); font-weight: 700; text-decoration: underline;">
                 Sign in to your legacy
             </a>
         </p>
     </div>
 
-    <div class="mt-10 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-nm-bg py-10 px-8 shadow-nm-out rounded-[2.5rem] sm:px-12 border border-white/20">
-            <form class="space-y-6" action="{{ route('register') }}" method="POST">
-                @csrf
-                <div>
-                    <label for="name" class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2">Full Name</label>
-                    <div class="mt-1">
-                        <input id="name" name="name" type="text" required value="{{ old('name') }}"
-                            class="block w-full px-5 py-4 bg-nm-bg border-none rounded-2xl shadow-nm-in focus:ring-2 focus:ring-indigo-500/20 text-slate-700 font-medium placeholder-slate-400">
-                    </div>
-                    @error('name') <p class="mt-3 text-xs font-bold text-red-500 ml-1">{{ $message }}</p> @enderror
-                </div>
+    <div class="bento-box">
+        <form action="{{ route('register') }}" method="POST">
+            @csrf
+            <div class="form-group">
+                <label for="name" class="form-label text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem;">Full Name</label>
+                <input id="name" name="name" type="text" required value="{{ old('name') }}" class="form-control">
+                @error('name') <p class="text-danger mt-2" style="font-size: 0.75rem; font-weight: 700;">{{ $message }}</p> @enderror
+            </div>
 
-                <div>
-                    <label for="email" class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2">Email Address</label>
-                    <div class="mt-1">
-                        <input id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}"
-                            class="block w-full px-5 py-4 bg-nm-bg border-none rounded-2xl shadow-nm-in focus:ring-2 focus:ring-indigo-500/20 text-slate-700 font-medium placeholder-slate-400">
-                    </div>
-                    @error('email') <p class="mt-3 text-xs font-bold text-red-500 ml-1">{{ $message }}</p> @enderror
-                </div>
+            <div class="form-group">
+                <label for="email" class="form-label text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem;">Email Address</label>
+                <input id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}" class="form-control">
+                @error('email') <p class="text-danger mt-2" style="font-size: 0.75rem; font-weight: 700;">{{ $message }}</p> @enderror
+            </div>
 
-                <div>
-                    <label for="password" class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2">Password</label>
-                    <div class="mt-1">
-                        <input id="password" name="password" type="password" required 
-                            class="block w-full px-5 py-4 bg-nm-bg border-none rounded-2xl shadow-nm-in focus:ring-2 focus:ring-indigo-500/20 text-slate-700 font-medium placeholder-slate-400">
-                    </div>
-                    @error('password') <p class="mt-3 text-xs font-bold text-red-500 ml-1">{{ $message }}</p> @enderror
-                </div>
+            <div class="form-group">
+                <label for="password" class="form-label text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem;">Password</label>
+                <input id="password" name="password" type="password" required class="form-control">
+                @error('password') <p class="text-danger mt-2" style="font-size: 0.75rem; font-weight: 700;">{{ $message }}</p> @enderror
+            </div>
 
-                <div>
-                    <label for="password_confirmation" class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2">Confirm Account</label>
-                    <div class="mt-1">
-                        <input id="password_confirmation" name="password_confirmation" type="password" required 
-                            class="block w-full px-5 py-4 bg-nm-bg border-none rounded-2xl shadow-nm-in focus:ring-2 focus:ring-indigo-500/20 text-slate-700 font-medium placeholder-slate-400">
-                    </div>
-                </div>
+            <div class="form-group">
+                <label for="password_confirmation" class="form-label text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem;">Confirm Account</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" required class="form-control">
+            </div>
 
-                <div class="pt-4">
-                    <button type="submit" 
-                        class="w-full flex justify-center py-4 px-4 bg-nm-bg shadow-nm-out hover:shadow-nm-in rounded-2xl text-base font-black text-indigo-600 transition-all duration-300 transform active:scale-[0.98]">
-                        Create Legacy →
-                    </button>
-                </div>
-            </form>
-        </div>
+            <div class="mt-8">
+                <button type="submit" class="btn btn-primary w-full">Create Legacy →</button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection

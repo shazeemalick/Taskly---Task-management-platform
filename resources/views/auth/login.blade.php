@@ -1,61 +1,46 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="flex flex-col justify-center min-h-[80vh] py-12 sm:px-6 lg:px-8">
-    <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="w-24 h-24 mx-auto bg-nm-bg shadow-nm-out rounded-3xl flex items-center justify-center mb-8">
-            <span class="text-4xl font-black text-indigo-600 italic">T</span>
+<div class="auth-container">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <div style="width: 4rem; height: 4rem; background-color: var(--color-surface); box-shadow: var(--shadow-md); border-radius: 1rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 1px solid var(--color-border);">
+            <span style="font-size: 2rem; font-weight: 900; color: var(--color-primary); font-style: italic;">T</span>
         </div>
-        <h2 class="text-3xl font-black text-center tracking-tight text-slate-800">Welcome Back</h2>
-        <p class="mt-2 text-center text-sm text-slate-500 font-medium">
+        <h2 style="font-size: 1.875rem; font-weight: 900; color: var(--color-text-main);">Welcome Back</h2>
+        <p style="margin-top: 0.5rem; color: var(--color-text-muted); font-size: 0.875rem;">
             Don't have an account?
-            <a href="{{ route('register') }}" class="text-indigo-600 hover:text-indigo-500 underline underline-offset-4">
+            <a href="{{ route('register') }}" style="color: var(--color-primary); font-weight: 700; text-decoration: underline;">
                 Start your legacy here
             </a>
         </p>
     </div>
 
-    <div class="mt-10 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-nm-bg py-10 px-8 shadow-nm-out rounded-[2.5rem] sm:px-12 border border-white/20">
-            <form class="space-y-8" action="{{ route('login') }}" method="POST">
-                @csrf
-                <div>
-                    <label for="email" class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2">Email Address</label>
-                    <div class="mt-1">
-                        <input id="email" name="email" type="email" autocomplete="email" required 
-                            class="block w-full px-5 py-4 bg-nm-bg border-none rounded-2xl shadow-nm-in focus:ring-2 focus:ring-indigo-500/20 text-slate-700 font-medium placeholder-slate-400">
-                    </div>
-                    @error('email') <p class="mt-3 text-xs font-bold text-red-500 ml-1">{{ $message }}</p> @enderror
-                </div>
+    <div class="bento-box">
+        <form action="{{ route('login') }}" method="POST">
+            @csrf
+            <div class="form-group">
+                <label for="email" class="form-label text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem;">Email Address</label>
+                <input id="email" name="email" type="email" autocomplete="email" required class="form-control">
+                @error('email') <p class="text-danger mt-2" style="font-size: 0.75rem; font-weight: 700;">{{ $message }}</p> @enderror
+            </div>
 
-                <div>
-                    <label for="password" class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2">Password</label>
-                    <div class="mt-1">
-                        <input id="password" name="password" type="password" autocomplete="current-password" required 
-                            class="block w-full px-5 py-4 bg-nm-bg border-none rounded-2xl shadow-nm-in focus:ring-2 focus:ring-indigo-500/20 text-slate-700 font-medium placeholder-slate-400">
-                    </div>
-                </div>
+            <div class="form-group">
+                <label for="password" class="form-label text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem;">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required class="form-control">
+            </div>
 
-                <div class="flex items-center justify-between px-1">
-                    <div class="flex items-center">
-                        <input id="remember_me" name="remember" type="checkbox" 
-                            class="h-5 w-5 bg-nm-bg shadow-nm-out rounded-lg border-none text-indigo-600 focus:ring-offset-nm-bg transition-all duration-300">
-                        <label for="remember_me" class="ml-3 block text-sm font-bold text-slate-600">Remember me</label>
-                    </div>
-
-                    <div class="text-sm">
-                        <a href="#" class="font-bold text-indigo-600/70 hover:text-indigo-600 transition-colors">Forgot?</a>
-                    </div>
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <input id="remember_me" name="remember" type="checkbox" style="width: 1rem; height: 1rem; accent-color: var(--color-primary);">
+                    <label for="remember_me" style="font-size: 0.875rem; font-weight: 700; color: var(--color-text-main);">Remember me</label>
                 </div>
+                <a href="#" style="font-size: 0.875rem; font-weight: 700; color: var(--color-text-muted);">Forgot?</a>
+            </div>
 
-                <div class="pt-2">
-                    <button type="submit" 
-                        class="w-full flex justify-center py-4 px-4 bg-nm-bg shadow-nm-out hover:shadow-nm-in rounded-2xl text-base font-black text-indigo-600 transition-all duration-300 transform active:scale-[0.98]">
-                        Sign In →
-                    </button>
-                </div>
-            </form>
-        </div>
+            <div class="mt-8">
+                <button type="submit" class="btn btn-primary w-full">Sign In →</button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection

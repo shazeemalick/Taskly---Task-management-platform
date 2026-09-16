@@ -14,6 +14,14 @@ class Workspace extends Model
         'started_at',
         'ends_at',
         'welcome_note',
+        'last_risk_assessment_at',
+        'last_risk_assessment_result',
+        'drive_folder_id',
+    ];
+
+    protected $casts = [
+        'last_risk_assessment_at' => 'datetime',
+        'last_risk_assessment_result' => 'array',
     ];
 
     /**
@@ -48,5 +56,26 @@ class Workspace extends Model
     public function tasks()
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * Get the activity history for the workspace.
+     */
+    public function activities()
+    {
+        return $this->hasMany(WorkspaceActivity::class)->latest();
+    }
+
+    /**
+     * Log a tactical activity within the workspace.
+     */
+    public function logActivity($type, $description, $metadata = null)
+    {
+        return $this->activities()->create([
+            'user_id' => auth()->id(),
+            'type' => $type,
+            'description' => $description,
+            'metadata' => $metadata,
+        ]);
     }
 }

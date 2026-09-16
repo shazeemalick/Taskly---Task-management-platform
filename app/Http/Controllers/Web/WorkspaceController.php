@@ -45,6 +45,22 @@ class WorkspaceController extends Controller
         // Attach user as manager
         $workspace->users()->attach($user->id, ['role' => 'Manager']);
 
+        // Create folder in CloudDrive Microservice
+        $folderRes = \Illuminate\Support\Facades\Http::withoutVerifying()
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0'])
+            ->post('https://lightslategray-clam-266982.hostingersite.com/api/drive/folders', [
+                'email' => $user->email,
+                'folder_name' => $workspace->name
+            ]);
+
+        if ($folderRes->successful() && $folderRes->json('status') === 'success') {
+            $workspace->update([
+                'drive_folder_id' => $folderRes->json('data.folder_id')
+            ]);
+        } else {
+            \Illuminate\Support\Facades\Log::error('Microservice Folder Error: ' . $folderRes->body());
+        }
+
         return redirect()->route('dashboard')->with('success', 'Ecosystem initialized successfully!');
     }
 
@@ -80,16 +96,54 @@ class WorkspaceController extends Controller
     {
         $workspace = Auth::user()->workspaces()->withCount('tasks')->findOrFail($id);
         $tasks = $workspace->tasks()
+            ->whereNull('parent_id')
             ->with(['creator', 'assignee', 'parentTask'])
             ->latest()
             ->get();
         $invites = $workspace->invites()->latest()->get();
         $members = $workspace->users()->get();
+        $activities = $workspace->activities()->with('user')->take(20)->get();
         
         $aiInsight = $this->gemini->summarizeWorkspace($workspace->name, $tasks->toArray());
 
-        return view('workspaces.show', compact('workspace', 'tasks', 'invites', 'aiInsight', 'members'));
+        return view('workspaces.show', compact('workspace', 'tasks', 'invites', 'aiInsight', 'members', 'activities'));
     }
+
+    public function calendar($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        $tasks = $workspace->tasks()->whereNull('parent_id')->get();
+        return view('workspaces.calendar', compact('workspace', 'tasks'));
+    }
+
+    public function gantt($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        $tasks = $workspace->tasks()->whereNull('parent_id')->get();
+        return view('workspaces.gantt', compact('workspace', 'tasks'));
+    }
+
+    public function personnel($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        
+        // Role check - restrict from tactical members (role 'Member')
+        if ($workspace->pivot->role === 'Member') {
+            return redirect()->route('workspaces.show', $workspace->id)
+                ->with('error', 'Operational security: Only Managers and Owners can access the personnel report.');
+        }
+
+        $members = $workspace->users()->get();
+        $activities = $workspace->activities()->with('user')->latest()->take(50)->get();
+        return view('workspaces.personnel', compact('workspace', 'members', 'activities'));
+    }
+
+    public function settings($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        return view('workspaces.settings', compact('workspace'));
+    }
+
 
     public function inviteMember(Request $request, $id)
     {
@@ -113,6 +167,7 @@ class WorkspaceController extends Controller
                 return back()->with('info', 'This asset is already deployed in this ecosystem.');
             }
             $workspace->users()->attach($user->id, ['role' => $request->role]);
+            $user->notify(new \App\Notifications\WorkspaceInvited($workspace, $request->role));
             return back()->with('success', "Target asset '{$user->name}' added to ecosystem.");
         }
 
@@ -180,33 +235,129 @@ class WorkspaceController extends Controller
             return back()->with('info', 'No objectives found to optimize.');
         }
 
-        $priorities = $this->gemini->batchPrioritizeTasks($workspace->name, $tasks->toArray());
+        \App\Jobs\BatchPrioritizeTasksJob::dispatch($workspace->id);
 
-        if (empty($priorities)) {
-            return back()->with('error', 'AI was unable to coordinate priorities at this time.');
-        }
-
-        foreach ($priorities as $taskId => $priority) {
-            $task = $workspace->tasks()->find($taskId);
-            if ($task && in_array($priority, ['Low', 'Medium', 'High'])) {
-                $task->update(['priority' => $priority]);
-            }
-        }
-
-        return back()->with('success', 'Workflow optimized by Gemini AI Intelligence.');
+        return back()->with('success', 'Batch Prioritization Initiated. AI is analyzing the workflow in the background.');
     }
 
-    public function assessRisk($id)
+    public function assessRisk(\Illuminate\Http\Request $request, $id)
     {
         $workspace = Auth::user()->workspaces()->findOrFail($id);
-        $tasks = $workspace->tasks()->get();
+        $isOwner = $workspace->owner_id === Auth::id();
 
-        $assessment = $this->gemini->analyzeRiskAssessment(
+        if ($request->has('refresh') && $isOwner) {
+            $gemini = app(\App\Services\GeminiService::class);
+            $assessment = $gemini->analyzeRiskAssessment(
+                $workspace->name,
+                $workspace->description,
+                $workspace->tasks->toArray(),
+                $workspace->users->toArray()
+            );
+
+            $workspace->update([
+                'last_risk_assessment_at' => now(),
+                'last_risk_assessment_result' => $assessment,
+            ]);
+
+            return response()->json(['success' => true]);
+        }
+
+        // Check if assessed today
+        if ($workspace->last_risk_assessment_at && $workspace->last_risk_assessment_at->isToday()) {
+            return response()->json($workspace->last_risk_assessment_result);
+        }
+
+        return response()->json(['message' => 'No recent assessment available.']);
+    }
+
+    public function riskAssessment($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        $riskData = $workspace->last_risk_assessment_result;
+        return view('workspaces.risk-assessment', compact('workspace', 'riskData'));
+    }
+
+    public function suggestTemplates($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        
+        $suggestions = $this->gemini->generateWorkflowTemplates(
             $workspace->name,
-            $workspace->description,
-            $tasks->toArray()
+            $workspace->description
         );
 
-        return response()->json($assessment);
+        return response()->json($suggestions);
+    }
+
+    public function adoptTemplate(Request $request, $id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'priority' => 'nullable|string|in:Low,Medium,High',
+        ]);
+
+        $task = $workspace->tasks()->create([
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+            'status' => 'To Do',
+            'priority' => $validated['priority'] ?? 'Medium',
+            'created_by' => Auth::id(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'task' => $task
+        ]);
+    }
+
+    public function adoptBatchTemplates(Request $request, $id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        
+        $validated = $request->validate([
+            'templates' => 'required|array',
+            'templates.*.title' => 'required|string|max:255',
+            'templates.*.description' => 'nullable|string',
+            'templates.*.priority' => 'nullable|string|in:Low,Medium,High',
+        ]);
+
+        foreach ($validated['templates'] as $temp) {
+            $workspace->tasks()->create([
+                'title' => $temp['title'],
+                'description' => $temp['description'],
+                'status' => 'To Do',
+                'priority' => $temp['priority'] ?? 'Medium',
+                'created_by' => Auth::id(),
+            ]);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    public function createTacticalObjective($id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        return view('workspaces.tactical-create', compact('workspace'));
+    }
+
+    public function generateTacticalObjectives(Request $request, $id)
+    {
+        $workspace = Auth::user()->workspaces()->findOrFail($id);
+        $count = (int) $request->input('count', 3);
+        $instruction = $request->input('instruction', null);
+        $tasks = $workspace->tasks()->get()->toArray();
+        
+        $suggestions = $this->gemini->generateCustomTacticalObjectives(
+            $workspace->name,
+            $workspace->description,
+            $tasks,
+            $count,
+            $instruction
+        );
+
+        return response()->json($suggestions);
     }
 }
